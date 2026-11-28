@@ -31,3 +31,16 @@ build/
 
 ### VS Code ###
 .vscode/
+
+
+### Environment variables and secrets ###
+.env
+.env.*
+!.env.example
+
+### Build output ###
+target/
+
+### OS files ###
+.DS_Store
+Thumbs.db

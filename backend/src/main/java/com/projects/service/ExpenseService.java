@@ -6,7 +6,9 @@ import com.projects.entity.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -19,9 +21,23 @@ public class ExpenseService {
     }
 
     public Expense addExpense(Expense expense, User user) {
+        validateExpense(expense);
         expense.setId(null);
         expense.setUser(user);
         return expenseRepository.save(expense);
+    }
+
+    @Transactional
+    public List<Expense> addExpenses(List<Expense> expenses, User user) {
+        if (expenses == null || expenses.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one expense is required");
+        }
+        expenses.forEach(this::validateExpense);
+        expenses.forEach(expense -> {
+            expense.setId(null);
+            expense.setUser(user);
+        });
+        return expenseRepository.saveAll(expenses);
     }
 
     public List<Expense> getAllExpenses(User user) {
@@ -34,6 +50,7 @@ public class ExpenseService {
     }
 
     public Expense updateExpense(Long id, Expense updatedExpense, User user) {
+        validateExpense(updatedExpense);
         Expense existingExpense = getExpenseById(id, user);
 
         existingExpense.setAmount(updatedExpense.getAmount());
@@ -48,6 +65,20 @@ public class ExpenseService {
     public void deleteExpense(Long id, User user) {
         if (expenseRepository.deleteByIdAndUserId(id, user.getId()) == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+    }
+
+    private void validateExpense(Expense expense) {
+        if (expense == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Expense details are required");
+        }
+        LocalDate date = expense.getDate();
+        if (date == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Expense date is required");
+        }
+        if (date.isAfter(LocalDate.now())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Expense date cannot be in the future");
         }
     }
 }

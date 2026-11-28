@@ -22,18 +22,23 @@ public class Investment {
 
     private LocalDate investmentDate;
 
-    private LocalDate maturityDate;
-
     private String status;
 
     private String description;
+
+    @OneToOne(mappedBy = "investment", cascade = CascadeType.ALL, orphanRemoval = true)
+    private GoldInvestmentDetails goldDetails;
+
+    @OneToOne(mappedBy = "investment", cascade = CascadeType.ALL, orphanRemoval = true)
+    private FixedDepositDetails fixedDepositDetails;
+
+    @OneToOne(mappedBy = "investment", cascade = CascadeType.ALL, orphanRemoval = true)
+    private ShareInvestmentDetails shareDetails;
 
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     private User user;
-
-    // Getters and Setters
 
     public Long getId() {
         return id;
@@ -83,14 +88,6 @@ public class Investment {
         this.investmentDate = investmentDate;
     }
 
-    public LocalDate getMaturityDate() {
-        return maturityDate;
-    }
-
-    public void setMaturityDate(LocalDate maturityDate) {
-        this.maturityDate = maturityDate;
-    }
-
     public String getStatus() {
         return status;
     }
@@ -105,6 +102,33 @@ public class Investment {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public GoldInvestmentDetails getGoldDetails() {
+        return goldDetails;
+    }
+
+    public void setGoldDetails(GoldInvestmentDetails goldDetails) {
+        if (goldDetails != null) goldDetails.setInvestment(this);
+        this.goldDetails = goldDetails;
+    }
+
+    public FixedDepositDetails getFixedDepositDetails() {
+        return fixedDepositDetails;
+    }
+
+    public void setFixedDepositDetails(FixedDepositDetails fixedDepositDetails) {
+        if (fixedDepositDetails != null) fixedDepositDetails.setInvestment(this);
+        this.fixedDepositDetails = fixedDepositDetails;
+    }
+
+    public ShareInvestmentDetails getShareDetails() {
+        return shareDetails;
+    }
+
+    public void setShareDetails(ShareInvestmentDetails shareDetails) {
+        if (shareDetails != null) shareDetails.setInvestment(this);
+        this.shareDetails = shareDetails;
     }
 
     public User getUser() {

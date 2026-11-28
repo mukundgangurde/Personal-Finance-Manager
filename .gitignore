@@ -9,6 +9,7 @@ personal-finance-manager/
 # IDE
 .idea/
 *.iml
+.vscode/
 
 # Environment files
 .env

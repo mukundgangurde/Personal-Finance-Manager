@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react"
 import ArrowIcon from "../components/ArrowIcon"
+import FinanceIcon from "../components/FinanceIcon"
+import RecordActionIcon from "../components/RecordActionIcon"
 
 import IncomeForm from "../components/IncomeForm"
 
@@ -9,6 +11,8 @@ import {
   updateIncome,
   deleteIncome,
 } from "../services/api"
+import DateRangeFilter from "../components/DateRangeFilter"
+import { filterRecordsByDate, getDateRange } from "../utils/dateFilters"
 
 
 function Income() {
@@ -23,36 +27,26 @@ function Income() {
 
   const [editingIncome, setEditingIncome] = useState(null)
 
-
-  const loadIncome = async () => {
-
-    try {
-
-      setLoading(true)
-      setError("")
-
-      const data = await getIncome()
-
-      setIncome(data)
-
-    } catch (err) {
-
-      console.error(err)
-
-      setError("Unable to load income.")
-
-    } finally {
-
-      setLoading(false)
-
-    }
-  }
-
+  const [dateFilter, setDateFilter] = useState("current-month")
+  const [fromDate, setFromDate] = useState("")
+  const [toDate, setToDate] = useState("")
 
   useEffect(() => {
-
-    loadIncome()
-
+    let active = true
+    getIncome()
+      .then((data) => {
+        if (active) setIncome(data)
+      })
+      .catch((err) => {
+        console.error(err)
+        if (active) setError("Unable to load income.")
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
 
@@ -111,7 +105,11 @@ function Income() {
 
       console.error(err)
 
-      alert("Failed to save income.")
+      setError(
+        err?.status === 400
+          ? "Income date cannot be in the future."
+          : "Failed to save income."
+      )
 
     }
   }
@@ -156,6 +154,13 @@ function Income() {
 
   }
 
+  const dateRange = getDateRange(dateFilter, fromDate, toDate)
+  const filteredIncome = filterRecordsByDate(income, dateRange)
+  const totalIncome = filteredIncome.reduce(
+    (total, item) => total + Number(item.amount || 0),
+    0
+  )
+
 
   return (
     <div className="page">
@@ -164,10 +169,11 @@ function Income() {
 
         <div>
 
+          <span className="page-kicker">MONEY COMING IN</span>
           <h1>Income</h1>
 
           <p>
-            Track your earnings and income sources.
+            Keep your earnings and income sources in view.
           </p>
 
         </div>
@@ -189,6 +195,35 @@ function Income() {
         </div>
       )}
 
+      <DateRangeFilter
+        value={dateFilter}
+        onChange={setDateFilter}
+        fromDate={fromDate}
+        toDate={toDate}
+        onFromDateChange={setFromDate}
+        onToDateChange={setToDate}
+      />
+
+      <div className="page-stat-strip">
+        <div className="page-stat-card">
+          <span className="page-stat-icon income-stat-icon">
+            <FinanceIcon name="income" />
+          </span>
+          <span className="page-stat-copy">
+            <span>Total income</span>
+            <strong>{formatCurrency(totalIncome)}</strong>
+          </span>
+        </div>
+        <div className="page-stat-card">
+          <span className="page-stat-icon neutral-stat-icon">
+            <FinanceIcon name="transactions" />
+          </span>
+          <span className="page-stat-copy">
+            <span>Recorded transactions</span>
+            <strong>{filteredIncome.length}</strong>
+          </span>
+        </div>
+      </div>
 
       <div className="content-card">
 
@@ -199,8 +234,7 @@ function Income() {
             <h2>Income History</h2>
 
             <p>
-              {income.length} transaction
-              {income.length !== 1 ? "s" : ""}
+              Your recorded income, in one place
             </p>
 
           </div>
@@ -215,7 +249,7 @@ function Income() {
             <p>Loading income...</p>
           </div>
 
-        ) : income.length === 0 ? (
+        ) : filteredIncome.length === 0 ? (
 
           <div className="empty-state">
 
@@ -224,8 +258,9 @@ function Income() {
             <h3>No income recorded</h3>
 
             <p>
-              Add your salary or other income sources
-              to start tracking.
+              {dateFilter === "custom" && (!fromDate || !toDate)
+                ? "Choose both dates to view income in this range."
+                : "No income found for this date range."}
             </p>
 
             <button
@@ -258,7 +293,7 @@ function Income() {
 
               <tbody>
 
-                {income.map((item) => (
+                {filteredIncome.map((item) => (
 
                   <tr key={item.id}>
 
@@ -289,21 +324,23 @@ function Income() {
                         <button
                           className="icon-btn"
                           title="Edit"
+                          aria-label={`Edit ${item.source} income`}
                           onClick={() =>
                             handleEdit(item)
                           }
                         >
-                          ✎
+                          <RecordActionIcon action="edit" />
                         </button>
 
                         <button
                           className="icon-btn delete-btn"
                           title="Delete"
+                          aria-label={`Delete ${item.source} income`}
                           onClick={() =>
                             handleDelete(item.id)
                           }
                         >
-                          🗑
+                          <RecordActionIcon action="delete" />
                         </button>
 
                       </div>
@@ -325,15 +362,18 @@ function Income() {
       </div>
 
 
-      <IncomeForm
-        isOpen={isModalOpen}
-        onClose={() => {
-          setIsModalOpen(false)
-          setEditingIncome(null)
-        }}
-        onSubmit={handleSubmit}
-        editingIncome={editingIncome}
-      />
+      {isModalOpen && (
+        <IncomeForm
+          key={editingIncome?.id ?? "new-income"}
+          isOpen={isModalOpen}
+          onClose={() => {
+            setIsModalOpen(false)
+            setEditingIncome(null)
+          }}
+          onSubmit={handleSubmit}
+          editingIncome={editingIncome}
+        />
+      )}
 
     </div>
   )

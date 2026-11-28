@@ -23,6 +23,11 @@ public class ExpenseController {
         return expenseService.addExpense(expense, user);
     }
 
+    @PostMapping("/bulk")
+    public List<Expense> addExpenses(@RequestBody List<Expense> expenses, @AuthenticationPrincipal User user) {
+        return expenseService.addExpenses(expenses, user);
+    }
+
 
     @GetMapping
     public List<Expense> getAllExpenses(@AuthenticationPrincipal User user) {

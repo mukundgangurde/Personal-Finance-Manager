@@ -83,6 +83,9 @@ export const getExpenses = () => apiRequest("/expenses")
 export const addExpense = (expense) =>
   apiRequest("/expenses", jsonRequest("POST", expense))
 
+export const addExpenses = (expenses) =>
+  apiRequest("/expenses/bulk", jsonRequest("POST", expenses))
+
 export const updateExpense = (id, expense) =>
   apiRequest(`/expenses/${id}`, jsonRequest("PUT", expense))
 
@@ -101,6 +104,11 @@ export const deleteIncome = (id) =>
   apiRequest(`/income/${id}`, { method: "DELETE" })
 
 export const getInvestments = () => apiRequest("/investments")
+
+export const getGoldRate = () => apiRequest("/investments/gold-rate")
+
+export const updateGoldRate = (ratePerGram) =>
+  apiRequest("/investments/gold-rate", jsonRequest("PUT", { ratePerGram }))
 
 export const addInvestment = (investment) =>
   apiRequest("/investments", jsonRequest("POST", investment))

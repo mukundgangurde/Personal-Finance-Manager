@@ -29,6 +29,8 @@ public class User implements UserDetails {
     @Column(nullable = false)
     private String passwordHash;
 
+    private Double goldRatePerGram = 0.0;
+
     protected User() {
     }
 
@@ -43,6 +45,14 @@ public class User implements UserDetails {
 
     public String getEmail() {
         return email;
+    }
+
+    public double getGoldRatePerGram() {
+        return goldRatePerGram == null ? 0.0 : goldRatePerGram;
+    }
+
+    public void setGoldRatePerGram(double goldRatePerGram) {
+        this.goldRatePerGram = goldRatePerGram;
     }
 
     @Override

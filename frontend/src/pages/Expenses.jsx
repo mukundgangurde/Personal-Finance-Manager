@@ -1,14 +1,18 @@
 import { useEffect, useState } from "react"
 import ArrowIcon from "../components/ArrowIcon"
+import FinanceIcon from "../components/FinanceIcon"
+import RecordActionIcon from "../components/RecordActionIcon"
 
 import ExpenseForm from "../components/ExpenseForm"
 
 import {
   getExpenses,
-  addExpense,
+  addExpenses,
   updateExpense,
   deleteExpense,
 } from "../services/api"
+import DateRangeFilter from "../components/DateRangeFilter"
+import { filterRecordsByDate, getDateRange } from "../utils/dateFilters"
 
 
 function Expenses() {
@@ -23,36 +27,26 @@ function Expenses() {
 
   const [editingExpense, setEditingExpense] = useState(null)
 
-
-  const loadExpenses = async () => {
-
-    try {
-
-      setLoading(true)
-      setError("")
-
-      const data = await getExpenses()
-
-      setExpenses(data)
-
-    } catch (err) {
-
-      console.error(err)
-
-      setError("Unable to load expenses.")
-
-    } finally {
-
-      setLoading(false)
-
-    }
-  }
-
+  const [dateFilter, setDateFilter] = useState("current-month")
+  const [fromDate, setFromDate] = useState("")
+  const [toDate, setToDate] = useState("")
 
   useEffect(() => {
-
-    loadExpenses()
-
+    let active = true
+    getExpenses()
+      .then((data) => {
+        if (active) setExpenses(data)
+      })
+      .catch((err) => {
+        console.error(err)
+        if (active) setError("Unable to load expenses.")
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
 
@@ -95,12 +89,9 @@ function Expenses() {
 
       } else {
 
-        const created = await addExpense(expense)
+        const created = await addExpenses(expense)
 
-        setExpenses((previous) => [
-          created,
-          ...previous,
-        ])
+        setExpenses((previous) => [...created, ...previous])
 
       }
 
@@ -111,7 +102,11 @@ function Expenses() {
 
       console.error(err)
 
-      alert("Failed to save expense.")
+      setError(
+        err?.status === 400
+          ? "Expense date cannot be in the future."
+          : "Failed to save expense."
+      )
 
     }
   }
@@ -156,17 +151,23 @@ function Expenses() {
 
   }
 
-
+  const dateRange = getDateRange(dateFilter, fromDate, toDate)
+  const filteredExpenses = filterRecordsByDate(expenses, dateRange)
+  const filteredTotalExpenses = filteredExpenses.reduce(
+    (total, expense) => total + Number(expense.amount || 0),
+    0
+  )
   return (
     <div className="page">
 
       <div className="page-header-row">
 
         <div>
+          <span className="page-kicker">OUTGOING MONEY</span>
           <h1>Expenses</h1>
 
           <p>
-            Track and manage your daily spending.
+            Keep everyday spending organized and easy to review.
           </p>
         </div>
 
@@ -186,6 +187,35 @@ function Expenses() {
         </div>
       )}
 
+      <DateRangeFilter
+        value={dateFilter}
+        onChange={setDateFilter}
+        fromDate={fromDate}
+        toDate={toDate}
+        onFromDateChange={setFromDate}
+        onToDateChange={setToDate}
+      />
+
+      <div className="page-stat-strip">
+        <div className="page-stat-card">
+          <span className="page-stat-icon expense-stat-icon">
+            <FinanceIcon name="expense" />
+          </span>
+          <span className="page-stat-copy">
+            <span>Total expenses</span>
+            <strong>{formatCurrency(filteredTotalExpenses)}</strong>
+          </span>
+        </div>
+        <div className="page-stat-card">
+          <span className="page-stat-icon neutral-stat-icon">
+            <FinanceIcon name="transactions" />
+          </span>
+          <span className="page-stat-copy">
+            <span>Recorded transactions</span>
+            <strong>{filteredExpenses.length}</strong>
+          </span>
+        </div>
+      </div>
 
       <div className="content-card">
 
@@ -195,8 +225,7 @@ function Expenses() {
             <h2>Expense History</h2>
 
             <p>
-              {expenses.length} transaction
-              {expenses.length !== 1 ? "s" : ""}
+              Your recorded spending, in one place
             </p>
           </div>
 
@@ -210,7 +239,7 @@ function Expenses() {
             <p>Loading expenses...</p>
           </div>
 
-        ) : expenses.length === 0 ? (
+        ) : filteredExpenses.length === 0 ? (
 
           <div className="empty-state">
 
@@ -219,8 +248,9 @@ function Expenses() {
             <h3>No expenses yet</h3>
 
             <p>
-              Start tracking your spending by adding
-              your first expense.
+              {dateFilter === "custom" && (!fromDate || !toDate)
+                ? "Choose both dates to view expenses in this range."
+                : "No expenses found for this date range."}
             </p>
 
             <button
@@ -252,7 +282,7 @@ function Expenses() {
 
               <tbody>
 
-                {expenses.map((expense) => (
+                {filteredExpenses.map((expense) => (
 
                   <tr key={expense.id}>
 
@@ -287,21 +317,23 @@ function Expenses() {
                         <button
                           className="icon-btn"
                           title="Edit"
+                          aria-label={`Edit ${expense.category} expense`}
                           onClick={() =>
                             handleEdit(expense)
                           }
                         >
-                          ✎
+                          <RecordActionIcon action="edit" />
                         </button>
 
                         <button
                           className="icon-btn delete-btn"
                           title="Delete"
+                          aria-label={`Delete ${expense.category} expense`}
                           onClick={() =>
                             handleDelete(expense.id)
                           }
                         >
-                          🗑
+                          <RecordActionIcon action="delete" />
                         </button>
 
                       </div>
@@ -323,15 +355,18 @@ function Expenses() {
       </div>
 
 
-      <ExpenseForm
-        isOpen={isModalOpen}
-        onClose={() => {
-          setIsModalOpen(false)
-          setEditingExpense(null)
-        }}
-        onSubmit={handleSubmit}
-        editingExpense={editingExpense}
-      />
+      {isModalOpen && (
+        <ExpenseForm
+          key={editingExpense?.id ?? "new-expense"}
+          isOpen={isModalOpen}
+          onClose={() => {
+            setIsModalOpen(false)
+            setEditingExpense(null)
+          }}
+          onSubmit={handleSubmit}
+          editingExpense={editingExpense}
+        />
+      )}
 
     </div>
   )

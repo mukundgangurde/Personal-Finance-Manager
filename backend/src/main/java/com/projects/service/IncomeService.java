@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.time.LocalDate;
 
 @Service
 public class IncomeService {
@@ -19,6 +20,7 @@ public class IncomeService {
     }
 
     public Income addIncome(Income income, User user) {
+        validateIncomeDate(income == null ? null : income.getDate());
         income.setId(null);
         income.setUser(user);
         return incomeRepository.save(income);
@@ -34,6 +36,7 @@ public class IncomeService {
     }
 
     public Income updateIncome(Long id, Income updatedIncome, User user) {
+        validateIncomeDate(updatedIncome == null ? null : updatedIncome.getDate());
         Income existingIncome = getIncomeById(id, user);
 
         existingIncome.setAmount(updatedIncome.getAmount());
@@ -47,6 +50,15 @@ public class IncomeService {
     public void deleteIncome(Long id, User user) {
         if (incomeRepository.deleteByIdAndUserId(id, user.getId()) == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+    }
+
+    private void validateIncomeDate(LocalDate date) {
+        if (date == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Income date is required");
+        }
+        if (date.isAfter(LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Income date cannot be in the future");
         }
     }
 }
