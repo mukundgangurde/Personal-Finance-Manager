@@ -130,6 +130,27 @@ Each finance record has an owner. The backend uses the signed-in user from the s
 
 Records created before accounts were added have no owner. They remain unassigned and are not shown to new accounts.
 
+### How investment records are stored
+
+The portfolio remains one screen, but investment data is split by purpose in the database:
+
+- `investments` stores shared fields such as owner, type, name, amount invested, date, current value, and description.
+- `gold_details` stores gold weight, purity, and purchase rate per gram.
+- `fd_details` stores institution, holder, annual interest rate, term, compounding frequency, maturity date, and any manually entered maturity value.
+- `share_details` stores the holder, number of shares, and optional ticker symbol.
+
+The detail tables use `investment_id` as both their row ID and a link to the matching `investments.id`. This means each investment has one shared record and, for new Gold, FD, or Shares records, one matching type-specific detail record. The API combines those fields into one response so the React portfolio can display all types together.
+
+### Current finance-page behavior
+
+- The Expenses page supports entering multiple rows in one save. Rows have separate amounts, categories, descriptions, dates, and payment methods. Quick-add buttons increase the amount in the selected row.
+- Expense and Income pages share date filters for Today, Yesterday, Last 7 Days, Current Month, Previous Month, Current Year, Previous Year, and Custom Date Range. They open on Current Month; their totals, record counts, and lists follow the selected range.
+- Expense, income, and investment dates are limited to today in the forms and validated again by the backend.
+- The Investments page keeps Gold, Fixed Deposit, and Shares in separate forms, with one combined portfolio view and per-type filters. Its tables support sorting; the FD view includes maturity dates.
+- Gold values use the account's editable rate per gram. FD forms calculate maturity date and estimated value, and allow the estimated value to be overridden. Shares forms calculate average purchase price per share.
+- The dashboard totals represent all saved records, not only the current month. Its three compact doughnut charts show expenses by category, income by source, and current investment value by investment type.
+- The signed-in finance workspace supports light and dark themes and remembers the chosen theme in the browser.
+
 ## 8. Useful routes
 
 | Route | What it is for | Sign-in required? |

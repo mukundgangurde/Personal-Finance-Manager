@@ -1,207 +1,177 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
-const emptyForm = {
-  amount: "",
-  category: "",
-  date: "",
-  description: "",
-  paymentMethod: "",
+const getToday = () => {
+  const today = new Date()
+  return [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ].join("-")
 }
 
+const createEmptyRow = () => ({
+  amount: "",
+  category: "",
+  date: getToday(),
+  description: "",
+  paymentMethod: "",
+})
+
+const createEditingRow = (expense) => ({
+  amount: expense.amount ?? "",
+  category: expense.category ?? "",
+  date: expense.date ?? "",
+  description: expense.description ?? "",
+  paymentMethod: expense.paymentMethod ?? "",
+})
+
 function ExpenseForm({ isOpen, onClose, onSubmit, editingExpense }) {
+  const [rows, setRows] = useState(() => [
+    editingExpense ? createEditingRow(editingExpense) : createEmptyRow(),
+  ])
+  const maxExpenseDate = getToday()
 
-  const [form, setForm] = useState(emptyForm)
-
-  useEffect(() => {
-    if (editingExpense) {
-      setForm({
-        amount: editingExpense.amount ?? "",
-        category: editingExpense.category ?? "",
-        date: editingExpense.date ?? "",
-        description: editingExpense.description ?? "",
-        paymentMethod: editingExpense.paymentMethod ?? "",
-      })
-    } else {
-      setForm(emptyForm)
-    }
-  }, [editingExpense, isOpen])
-
-
-  const handleChange = (e) => {
-    const { name, value } = e.target
-
-    setForm((previous) => ({
-      ...previous,
-      [name]: value,
-    }))
+  const updateRow = (index, field, value) => {
+    setRows((previous) => previous.map((row, rowIndex) =>
+      rowIndex === index ? { ...row, [field]: value } : row
+    ))
   }
 
+  const addRow = () => setRows((previous) => [...previous, createEmptyRow()])
+  const removeRow = (index) => setRows((previous) => previous.filter((_, rowIndex) => rowIndex !== index))
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-
-    await onSubmit({
-      ...form,
-      amount: Number(form.amount),
-    })
-
-    setForm(emptyForm)
+  const handleSubmit = async (event) => {
+    event.preventDefault()
+    const expenses = rows.map((row) => ({ ...row, amount: Number(row.amount) }))
+    await onSubmit(editingExpense ? expenses[0] : expenses)
   }
 
-
-  if (!isOpen) {
-    return null
-  }
-
+  if (!isOpen) return null
 
   return (
     <div className="modal-overlay">
-
-      <div className="modal">
-
+      <div className="modal modal-large">
         <div className="modal-header">
-
           <div>
-            <h2>
-              {editingExpense ? "Edit Expense" : "Add Expense"}
-            </h2>
-
-            <p>
-              {editingExpense
-                ? "Update your expense details"
-                : "Record a new expense"}
-            </p>
+            <h2>{editingExpense ? "Edit Expense" : "Add Expenses"}</h2>
+            <p>{editingExpense ? "Update your expense details" : "Record one or several expenses together"}</p>
           </div>
-
-          <button
-            className="modal-close"
-            onClick={onClose}
-          >
-            ×
-          </button>
-
+          <button type="button" className="modal-close" onClick={onClose} aria-label="Close">×</button>
         </div>
 
-
         <form onSubmit={handleSubmit}>
+          <div className="expense-entry-list">
+            {rows.map((row, index) => (
+              <section className="expense-entry-row" key={index}>
+                <div className="expense-entry-heading">
+                  <strong>Expense {index + 1}</strong>
+                  {!editingExpense && rows.length > 1 && (
+                    <button type="button" className="text-button delete-text-button" onClick={() => removeRow(index)}>
+                      Remove
+                    </button>
+                  )}
+                </div>
 
-          <div className="form-grid">
+                <div className="form-grid">
+                  <div className="form-group">
+                    <label htmlFor={`expense-amount-${index}`}>Amount</label>
+                    <div className="input-prefix">
+                      <span>₹</span>
+                      <input
+                        id={`expense-amount-${index}`}
+                        type="number"
+                        value={row.amount}
+                        onChange={(event) => updateRow(index, "amount", event.target.value)}
+                        placeholder="0.00"
+                        step="0.01"
+                        min="0.01"
+                        required
+                      />
+                    </div>
+                    <div className="quick-amounts" aria-label={`Quick amount additions for expense ${index + 1}`}>
+                      {[5, 10, 50, 100, 500, 1000].map((increment) => (
+                        <button
+                          key={increment}
+                          type="button"
+                          className="quick-amount-button"
+                          onClick={() => updateRow(index, "amount", String(Number(row.amount || 0) + increment))}
+                        >
+                          +{increment}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
-            <div className="form-group">
-              <label>Amount</label>
+                  <div className="form-group">
+                    <label htmlFor={`expense-date-${index}`}>Date</label>
+                    <input
+                      id={`expense-date-${index}`}
+                      type="date"
+                      value={row.date}
+                      onChange={(event) => updateRow(index, "date", event.target.value)}
+                      max={maxExpenseDate}
+                      required
+                    />
+                    <small className="date-hint">An expense date cannot be in the future.</small>
+                  </div>
 
-              <div className="input-prefix">
-                <span>₹</span>
+                  <div className="form-group">
+                    <label htmlFor={`expense-category-${index}`}>Category</label>
+                    <select
+                      id={`expense-category-${index}`}
+                      value={row.category}
+                      onChange={(event) => updateRow(index, "category", event.target.value)}
+                      required
+                    >
+                      <option value="">Select category</option>
+                      {["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Education", "Travel", "Other"]
+                        .map((category) => <option key={category} value={category}>{category}</option>)}
+                    </select>
+                  </div>
 
-                <input
-                  type="number"
-                  name="amount"
-                  value={form.amount}
-                  onChange={handleChange}
-                  placeholder="0.00"
-                  step="0.01"
-                  min="0"
-                  required
-                />
-              </div>
-            </div>
+                  <div className="form-group">
+                    <label htmlFor={`expense-payment-${index}`}>Payment Method</label>
+                    <select
+                      id={`expense-payment-${index}`}
+                      value={row.paymentMethod}
+                      onChange={(event) => updateRow(index, "paymentMethod", event.target.value)}
+                      required
+                    >
+                      <option value="">Select payment method</option>
+                      {["Cash", "UPI", "Debit Card", "Credit Card", "Bank Transfer"]
+                        .map((method) => <option key={method} value={method}>{method}</option>)}
+                    </select>
+                  </div>
+                </div>
 
-
-            <div className="form-group">
-              <label>Date</label>
-
-              <input
-                type="date"
-                name="date"
-                value={form.date}
-                onChange={handleChange}
-                required
-              />
-            </div>
-
-
-            <div className="form-group">
-              <label>Category</label>
-
-              <select
-                name="category"
-                value={form.category}
-                onChange={handleChange}
-                required
-              >
-                <option value="">Select category</option>
-                <option value="Food">Food</option>
-                <option value="Transport">Transport</option>
-                <option value="Shopping">Shopping</option>
-                <option value="Bills">Bills</option>
-                <option value="Entertainment">Entertainment</option>
-                <option value="Health">Health</option>
-                <option value="Education">Education</option>
-                <option value="Travel">Travel</option>
-                <option value="Other">Other</option>
-              </select>
-            </div>
-
-
-            <div className="form-group">
-              <label>Payment Method</label>
-
-              <select
-                name="paymentMethod"
-                value={form.paymentMethod}
-                onChange={handleChange}
-                required
-              >
-                <option value="">Select payment method</option>
-                <option value="Cash">Cash</option>
-                <option value="UPI">UPI</option>
-                <option value="Debit Card">Debit Card</option>
-                <option value="Credit Card">Credit Card</option>
-                <option value="Bank Transfer">Bank Transfer</option>
-              </select>
-            </div>
-
+                <div className="form-group">
+                  <label htmlFor={`expense-description-${index}`}>Description</label>
+                  <textarea
+                    id={`expense-description-${index}`}
+                    value={row.description}
+                    onChange={(event) => updateRow(index, "description", event.target.value)}
+                    placeholder="What was this expense for?"
+                    rows="2"
+                  />
+                </div>
+              </section>
+            ))}
           </div>
 
-
-          <div className="form-group">
-
-            <label>Description</label>
-
-            <textarea
-              name="description"
-              value={form.description}
-              onChange={handleChange}
-              placeholder="What was this expense for?"
-              rows="3"
-            />
-
-          </div>
-
+          {!editingExpense && (
+            <button type="button" className="btn btn-secondary add-expense-row-button" onClick={addRow}>
+              + Add another expense
+            </button>
+          )}
 
           <div className="modal-actions">
-
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={onClose}
-            >
-              Cancel
+            <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+            <button type="submit" className="btn btn-primary">
+              {editingExpense ? "Update Expense" : `Save ${rows.length} Expense${rows.length === 1 ? "" : "s"}`}
             </button>
-
-            <button
-              type="submit"
-              className="btn btn-primary"
-            >
-              {editingExpense ? "Update Expense" : "Add Expense"}
-            </button>
-
           </div>
-
         </form>
-
       </div>
-
     </div>
   )
 }

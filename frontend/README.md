@@ -1,16 +1,44 @@
-# React + Vite
+# Personal Finance Manager — Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The frontend is a React application built with Vite. It provides the public landing page and account screens, and the authenticated dashboard and finance pages. The backend and PostgreSQL setup instructions are in the [root README](../README.md); the [project guide](../PROJECT-GUIDE.md) explains how the application is organized.
 
-Currently, two official plugins are available:
+## Requirements
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Node.js 20 or newer
+- npm 10 or newer
+- The Spring Boot backend running at `http://localhost:8080` for account and finance data
 
-## React Compiler
+## Run locally
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+From PowerShell:
 
-## Expanding the ESLint configuration
+```powershell
+cd "D:\MRG Projects\Personal-Finance-Manager\frontend"
+npm.cmd install
+npm.cmd run dev
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Open the URL Vite prints, normally `http://localhost:5173`. Keep the hostname consistent between frontend and backend; `localhost` and `127.0.0.1` are different browser origins.
+
+## Available scripts
+
+| Command | Purpose |
+|---|---|
+| `npm.cmd run dev` | Start the Vite development server. |
+| `npm.cmd run lint` | Run ESLint against the frontend source. |
+| `npm.cmd run build` | Create the production build in `dist/`. |
+| `npm.cmd run preview` | Preview the production build locally. |
+
+Use `npm` instead of `npm.cmd` on macOS and Linux.
+
+## Frontend structure
+
+- `src/App.jsx` defines routes and authentication requirements.
+- `src/pages/` contains the landing, authentication, dashboard, expense, income, and investment screens.
+- `src/components/` contains shared navigation, forms, date filters, and icons.
+- `src/context/` contains authentication and theme state.
+- `src/services/api.js` is the shared HTTP client for the backend API.
+- `src/utils/` contains shared frontend helpers such as date filtering.
+- `src/App.css` and `src/index.css` contain application and shared styles.
+
+The Dashboard uses Recharts for doughnut breakdowns of expenses by category, income by source, and current investment value by type. Expense and income date filters are applied to their respective screens; the dashboard totals and charts include all saved records.

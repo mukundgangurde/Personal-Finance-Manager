@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
 const emptyForm = {
   amount: "",
@@ -9,27 +9,20 @@ const emptyForm = {
 
 function IncomeForm({ isOpen, onClose, onSubmit, editingIncome }) {
 
-  const [form, setForm] = useState(emptyForm)
-
-
-  useEffect(() => {
-
-    if (editingIncome) {
-
-      setForm({
+  const [form, setForm] = useState(() => editingIncome
+    ? {
         amount: editingIncome.amount ?? "",
         source: editingIncome.source ?? "",
         date: editingIncome.date ?? "",
         description: editingIncome.description ?? "",
-      })
-
-    } else {
-
-      setForm(emptyForm)
-
-    }
-
-  }, [editingIncome, isOpen])
+      }
+    : emptyForm)
+  const today = new Date()
+  const maxIncomeDate = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ].join("-")
 
 
   const handleChange = (e) => {
@@ -52,8 +45,6 @@ function IncomeForm({ isOpen, onClose, onSubmit, editingIncome }) {
       ...form,
       amount: Number(form.amount),
     })
-
-    setForm(emptyForm)
   }
 
 
@@ -149,8 +140,10 @@ function IncomeForm({ isOpen, onClose, onSubmit, editingIncome }) {
                 name="date"
                 value={form.date}
                 onChange={handleChange}
+                max={maxIncomeDate}
                 required
               />
+              <small className="date-hint">An income date cannot be in the future.</small>
 
             </div>
 
