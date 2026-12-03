@@ -53,14 +53,28 @@ public class SecurityConfig {
     }
 
     @Bean
+    CookieCsrfTokenRepository csrfTokenRepository() {
+    CookieCsrfTokenRepository repository =
+            CookieCsrfTokenRepository.withHttpOnlyFalse();
+
+    repository.setCookieCustomizer(cookie -> cookie
+            .sameSite("None")
+            .secure(true)
+            .path("/"));
+
+    return repository;
+    }
+
+    @Bean
     SecurityFilterChain securityFilterChain(
-            HttpSecurity http,
-            DaoAuthenticationProvider authenticationProvider,
-            SecurityContextRepository securityContextRepository) throws Exception {
+        HttpSecurity http,
+        DaoAuthenticationProvider authenticationProvider,
+        SecurityContextRepository securityContextRepository,
+        CookieCsrfTokenRepository csrfTokenRepository) throws Exception {
         http
                 .cors(cors -> { })
                 .csrf(csrf -> csrf
-                        .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                        .csrfTokenRepository(csrfTokenRepository)
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
                 .authenticationProvider(authenticationProvider)
                 .securityContext(context -> context
