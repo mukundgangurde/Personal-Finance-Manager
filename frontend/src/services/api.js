@@ -8,15 +8,7 @@ export class ApiError extends Error {
   }
 }
 
-const readCookie = (name) => {
-  const cookie = document.cookie
-    .split("; ")
-    .find((item) => item.startsWith(`${name}=`))
-
-  return cookie ? decodeURIComponent(cookie.slice(name.length + 1)) : ""
-}
-
-const loadCsrfCookie = async () => {
+const loadCsrfToken = async () => {
   const response = await fetch(`${API_URL}/auth/csrf`, {
     credentials: "include",
   })
@@ -24,6 +16,13 @@ const loadCsrfCookie = async () => {
   if (!response.ok) {
     throw new ApiError("Unable to initialize a secure request.", response.status)
   }
+
+  const body = await response.json()
+  if (!body.token) {
+    throw new ApiError("Unable to initialize a secure request.", response.status)
+  }
+
+  return body.token
 }
 
 const apiRequest = async (path, options = {}) => {
@@ -31,11 +30,7 @@ const apiRequest = async (path, options = {}) => {
   const headers = new Headers(options.headers)
 
   if (!["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase())) {
-    await loadCsrfCookie()
-    const csrfToken = readCookie("XSRF-TOKEN")
-    if (!csrfToken) {
-      throw new ApiError("Unable to initialize a secure request.", 0)
-    }
+    const csrfToken = await loadCsrfToken()
     headers.set("X-XSRF-TOKEN", csrfToken)
   }
 
