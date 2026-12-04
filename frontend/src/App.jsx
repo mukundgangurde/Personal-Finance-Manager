@@ -18,6 +18,8 @@ import Expenses from "./pages/Expenses"
 import Income from "./pages/Income"
 import Investments from "./pages/Investments"
 
+import { Analytics } from '@vercel/analytics/react';
+
 function AppLayout() {
   return (
     <>
@@ -31,6 +33,7 @@ function AppLayout() {
 
 function App() {
   return (
+    <>
     <ThemeProvider>
       <AuthProvider>
         <BrowserRouter>
@@ -51,6 +54,8 @@ function App() {
         </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>
+    <Analytics />
+    </>
   )
 }
 
