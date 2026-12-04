@@ -1,6 +1,7 @@
 package com.projects;
 
 import com.projects.repository.ExpenseRepository;
+import com.projects.repository.IncomeRepository;
 import com.projects.repository.InvestmentRepository;
 import com.projects.repository.UserRepository;
 import com.projects.entity.Investment;
@@ -20,6 +21,7 @@ import java.time.LocalDate;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -40,6 +42,9 @@ class AuthenticationIntegrationTests {
 
     @Autowired
     private ExpenseRepository expenseRepository;
+
+    @Autowired
+    private IncomeRepository incomeRepository;
 
     @Autowired
     private InvestmentRepository investmentRepository;
@@ -102,6 +107,53 @@ class AuthenticationIntegrationTests {
         assertNotEquals(firstAccount.session().getId(), secondAccount.session().getId());
         assertTrue(userRepository.existsByEmail("first@example.test"));
         assertTrue(userRepository.existsByEmail("second@example.test"));
+    }
+
+    @Test
+    void incomeAndExpenseRecordsCanBeDeletedByTheirOwner() throws Exception {
+        AccountSession account = registerAndLogin("delete-finance@example.test");
+
+        mockMvc.perform(post("/api/income")
+                        .session(account.session())
+                        .cookie(account.csrfCookie())
+                        .header("X-XSRF-TOKEN", account.csrfToken())
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"amount": 500, "source": "Salary", "date": "%s"}
+                                """.formatted(LocalDate.now())))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/expenses")
+                        .session(account.session())
+                        .cookie(account.csrfCookie())
+                        .header("X-XSRF-TOKEN", account.csrfToken())
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"amount": 125, "category": "Food", "date": "%s",
+                                 "paymentMethod": "Card"}
+                                """.formatted(LocalDate.now())))
+                .andExpect(status().isOk());
+
+        Long userId = userRepository.findByEmail("delete-finance@example.test")
+                .orElseThrow()
+                .getId();
+        Long incomeId = incomeRepository.findAllByUserId(userId).get(0).getId();
+        Long expenseId = expenseRepository.findAllByUserId(userId).get(0).getId();
+
+        mockMvc.perform(delete("/api/income/{id}", incomeId)
+                        .session(account.session())
+                        .cookie(account.csrfCookie())
+                        .header("X-XSRF-TOKEN", account.csrfToken()))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(delete("/api/expenses/{id}", expenseId)
+                        .session(account.session())
+                        .cookie(account.csrfCookie())
+                        .header("X-XSRF-TOKEN", account.csrfToken()))
+                .andExpect(status().isOk());
+
+        org.junit.jupiter.api.Assertions.assertTrue(incomeRepository.findAllByUserId(userId).isEmpty());
+        org.junit.jupiter.api.Assertions.assertTrue(expenseRepository.findAllByUserId(userId).isEmpty());
     }
 
     @Test

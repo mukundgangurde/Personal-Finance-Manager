@@ -62,10 +62,10 @@ public class ExpenseService {
         return expenseRepository.save(existingExpense);
     }
 
+    @Transactional
     public void deleteExpense(Long id, User user) {
-        if (expenseRepository.deleteByIdAndUserId(id, user.getId()) == 0) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
+        Expense expense = getExpenseById(id, user);
+        expenseRepository.delete(expense);
     }
 
     private void validateExpense(Expense expense) {

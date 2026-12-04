@@ -5,6 +5,7 @@ import com.projects.repository.IncomeRepository;
 import com.projects.entity.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
@@ -47,10 +48,10 @@ public class IncomeService {
         return incomeRepository.save(existingIncome);
     }
 
+    @Transactional
     public void deleteIncome(Long id, User user) {
-        if (incomeRepository.deleteByIdAndUserId(id, user.getId()) == 0) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
+        Income income = getIncomeById(id, user);
+        incomeRepository.delete(income);
     }
 
     private void validateIncomeDate(LocalDate date) {
