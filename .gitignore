@@ -14,6 +14,7 @@ personal-finance-manager/
 # Environment files
 .env
 .env.*
+!.env.example
 
 # OS
 .DS_Store

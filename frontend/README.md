@@ -10,6 +10,12 @@ The frontend is a React application built with Vite. It provides the public land
 
 ## Run locally
 
+The optional `frontend/.env` configures the backend API URL. Copy `.env.example` to `.env` if you need to change it; Vite loads it automatically. The default is `http://localhost:8080/api`.
+
+```dotenv
+VITE_API_URL=http://localhost:8080/api
+```
+
 From PowerShell:
 
 ```powershell

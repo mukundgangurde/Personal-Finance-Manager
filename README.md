@@ -2,7 +2,7 @@
 
 A personal finance application with a React/Vite frontend and a Spring Boot backend backed by PostgreSQL.
 
-New to the codebase? Start with the [simple project and interview guide](./PROJECT-GUIDE.md).
+New to the codebase? Start with the [simple project and interview guide](./PROJECT-GUIDE.md). See the [future scope](./FUTURE-SCOPE.md) for planned features that are not implemented yet.
 
 ## Project Structure
 
@@ -10,9 +10,13 @@ New to the codebase? Start with the [simple project and interview guide](./PROJE
 Personal-Finance-Manager/
 |-- backend/       Spring Boot REST API and Maven project
 |-- frontend/      React/Vite web application and npm project
+|-- docs/
+|   `-- screenshots/  README screenshots
 |-- .gitignore     Repository-wide Git ignore rules
 |-- PROJECT-GUIDE.md
 |                  Architecture and interview guide
+|-- FUTURE-SCOPE.md
+|                  Planned features not implemented yet
 `-- README.md      Project setup and usage guide
 ```
 
@@ -44,6 +48,14 @@ There is no `requirements.txt` because this project does not use Python.
 - Investments for Gold, Fixed Deposit, and Shares, with type-specific details, calculations, portfolio filtering, and sortable tables.
 - Light and dark themes, with the selected appearance remembered in the browser.
 
+## Screenshots
+
+| Landing page | Sign in | Create account |
+|---|---|---|
+| ![Personal Finance Manager landing page](./docs/screenshots/landing-page.png) | ![Sign-in screen](./docs/screenshots/sign-in.png) | ![Registration screen](./docs/screenshots/registration.png) |
+
+These screenshots show the public pages. Add dashboard screenshots later using a demo account and fictional financial data.
+
 ## Database Setup
 
 1. Start PostgreSQL.
@@ -55,15 +67,18 @@ Using `psql`:
 CREATE DATABASE personal_finance;
 ```
 
-The current backend defaults are configured in `backend/src/main/resources/application.properties`:
+The backend reads its database settings from environment variables. `backend/.env.example` documents the required values. If you do not already have a `backend/.env`, copy the example to that name and replace the password with your local PostgreSQL password; preserve your existing `.env` if you already have one. Keep `.env` files private and do not commit them.
 
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/personal_finance
-spring.datasource.username=postgres
-spring.datasource.password=password
+Spring Boot does not load a plain `.env` file automatically. In PowerShell, set the variables in the same window that you use to run or test the backend:
+
+```powershell
+$env:DATASOURCE_URL = "jdbc:postgresql://localhost:5432/personal_finance"
+$env:DATASOURCE_USER = "postgres"
+$env:DATASOURCE_PASSWORD = "your-local-password"
+$env:APP_CORS_ALLOWED_ORIGINS = "http://localhost:5173"
 ```
 
-Change the username, password, host, port, or database name if your PostgreSQL installation uses different values. Hibernate is configured with `ddl-auto=update`, so the required tables are created or updated when the backend starts.
+Change the URL, username, and password to match your local PostgreSQL setup. `APP_CORS_ALLOWED_ORIGINS` defaults to `http://localhost:5173`. Hibernate is configured with `ddl-auto=update`, so the required tables are created or updated when the backend starts.
 
 ## Run the Backend
 
@@ -71,6 +86,7 @@ Open PowerShell in the repository root:
 
 ```powershell
 cd backend
+# Set the database and CORS environment variables described above first.
 .\mvnw.cmd spring-boot:run
 ```
 
@@ -88,14 +104,16 @@ cd backend
 .\mvnw.cmd clean package
 ```
 
+The test command also needs the database and CORS environment variables set in that PowerShell session, and PostgreSQL must be running with the `personal_finance` database available.
+
 ## Run the Frontend
 
 Open a second PowerShell window in the repository root:
 
 ```powershell
 cd frontend
-npm install
-npm run dev
+npm.cmd install
+npm.cmd run dev
 ```
 
 Open the URL printed by Vite, normally:
@@ -105,6 +123,7 @@ http://localhost:5173
 ```
 
 The frontend sends API requests to `http://localhost:8080/api`. Start the backend before using dashboard, expense, income, or investment features.
+The optional `frontend/.env` sets `VITE_API_URL`; Vite loads this file automatically. Copy `frontend/.env.example` to create it, and change the URL when the backend is hosted somewhere other than `http://localhost:8080/api`.
 
 ## Accounts and Authentication
 
@@ -125,14 +144,14 @@ The frontend sends API requests to `http://localhost:8080/api`. Start the backen
 - The Dashboard summary cards show totals across all saved records, not just the current month. Its doughnut charts group all recorded expenses by category, income by source, and current investment value by investment type.
 - The signed-in finance workspace includes a light/dark appearance toggle. It follows the operating-system preference until changed and remembers the selection in the browser.
 
-For production, serve the frontend and backend over HTTPS, set `SESSION_COOKIE_SECURE=true`, and set `APP_CORS_ALLOWED_ORIGINS` to the exact frontend origin or comma-separated allowed origins. Do not use wildcard origins with credentialed requests.
+For production, serve the frontend and backend over HTTPS. The backend configures session and CSRF cookies as Secure and SameSite=None. Set `APP_CORS_ALLOWED_ORIGINS` to the exact frontend origin or comma-separated allowed origins. Do not use wildcard origins with credentialed requests.
 
 To check and build the frontend:
 
 ```powershell
 cd frontend
-npm run lint
-npm run build
+npm.cmd run lint
+npm.cmd run build
 ```
 
 ## Git workflow
