@@ -50,11 +50,39 @@ There is no `requirements.txt` because this project does not use Python.
 
 ## Screenshots
 
+### Landing and account pages
+
 | Landing page | Sign in | Create account |
 |---|---|---|
-| ![Personal Finance Manager landing page](./docs/screenshots/landing-page.png) | ![Sign-in screen](./docs/screenshots/sign-in.png) | ![Registration screen](./docs/screenshots/registration.png) |
+| [![Personal Finance Manager landing page](./docs/screenshots/landing-page.png)](./docs/screenshots/landing-page.png) | [![Sign-in screen](./docs/screenshots/sign-in.png)](./docs/screenshots/sign-in.png) | [![Registration screen](./docs/screenshots/registration.png)](./docs/screenshots/registration.png) |
 
-These screenshots show the public pages. Add dashboard screenshots later using a demo account and fictional financial data.
+### Dashboard
+
+| Dark theme | Light theme |
+|---|---|
+| [![Dashboard in dark theme](./docs/screenshots/dashboard.png)](./docs/screenshots/dashboard.png) | [![Dashboard in light theme](./docs/screenshots/light-mode-dashboard.png)](./docs/screenshots/light-mode-dashboard.png) |
+
+### Expenses and income
+
+| Expenses | Add expenses |
+|---|---|
+| [![Expenses page](./docs/screenshots/expenses.png)](./docs/screenshots/expenses.png) | [![Add expenses form](./docs/screenshots/expense-form.png)](./docs/screenshots/expense-form.png) |
+
+| Income | Add income |
+|---|---|
+| [![Income page](./docs/screenshots/incomes.png)](./docs/screenshots/incomes.png) | [![Add income form](./docs/screenshots/income-form.png)](./docs/screenshots/income-form.png) |
+
+### Investments
+
+| Portfolio | Add Gold |
+|---|---|
+| [![Investment portfolio](./docs/screenshots/investments.png)](./docs/screenshots/investments.png) | [![Add Gold investment form](./docs/screenshots/invest-gold-form.png)](./docs/screenshots/invest-gold-form.png) |
+
+| Add Fixed Deposit | Add Shares |
+|---|---|
+| [![Add Fixed Deposit form](./docs/screenshots/invest-fd-form.png)](./docs/screenshots/invest-fd-form.png) | [![Add Shares investment form](./docs/screenshots/invest-shares-form.png)](./docs/screenshots/invest-shares-form.png) |
+
+Before publishing the repository publicly, make sure any visible account details and financial values are fictional or anonymized.
 
 ## Database Setup
 
